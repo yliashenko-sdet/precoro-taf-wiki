@@ -15,7 +15,7 @@ _organized: true
 
 ### Емітер
 
-На робочій гілці вже є `src/ui/web/tests/reporters/metrics-reporter.ts` (AUTO-8680): пише `metrics/latest.json`, `summary.md`, `history.jsonl` з executed, flaky, machine-time загалом і по проектах. Не дублювати, а розширити. Цільовий рядок у `history.jsonl`: `{date, build, branch, agent, env, language, executed, failed, flaky, skipped, wallClock, machineTime, perProject: {name: {executed, machineTime, flaky}}, perFile, perTag, top50: [{title, file, project, duration}], prepShare}`.
+На робочій гілці вже є `src/reporters/metrics-reporter.ts` (AUTO-8680): пише `metrics/latest.json`, `summary.md`, `history.jsonl` з executed, flaky, machine-time загалом і по проектах. Не дублювати, а розширити. Цільовий рядок у `history.jsonl`: `{date, build, branch, agent, env, language, executed, failed, flaky, skipped, wallClock, machineTime, perProject: {name: {executed, machineTime, flaky}}, perFile, perTag, top50: [{title, file, project, duration}], prepShare}`.
 - `prepShare`: частка тривалості кроків, чиї назви матчать `create|prepar|setup|login|precondition`, до загальної. До міграції на `test.step` рахується з allure-results.
 
 ### Правила порівняння
@@ -49,7 +49,7 @@ export function trackContext(context: BrowserContext, c: LoadCounters, appOrigin
 ```
 Викликати скрізь, де створюється контекст: фікстура `page`, майбутній `asUser`, мультиюзерні тести.
 
-**2. API-клієнт.** Один рядок у `withApiStep` (`src/api/requests.ts:71`), там, де вже логуються запит і відповідь: `counters.api++`.
+**2. API-клієнт.** Один рядок у `withApiStep` (`src/http/requests.ts:71`), там, де вже логуються запит і відповідь: `counters.api++`.
 
 ### Як донести до репортера
 Воркер і репортер це різні процеси, тому показники передаються через `testInfo`. Анотація дешевша за атач (не пише файл):

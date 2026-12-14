@@ -7,6 +7,27 @@ _width: wide
 
 Коротко: **де** визначає одна змінна `RUN_ENV` (env-файл, хости, тюнінг раннера); **що** визначають проекти-компанії (`grep` на тег компанії), CLI-фільтри (`--grep`, `--grep-invert`, шляхи) і Qase scope, що на етапі збору тестів додає `@smoke` / `@unstable`.
 
+## 0. Структура тек (AUTO-11685)
+
+Повне дерево лежить у `CLAUDE.md` репо TAF, розділ «Directory layout». Тут лише відповідність старих шляхів новим. Вона діє з мерджу AUTO-11685 у `develop`. Аудити, знахідки й закриті задачі у вікі лишили старі шляхи, бо вони прив'язані до коміту; читати їх через цю таблицю.
+
+| Було | Стало |
+| --- | --- |
+| `src/ui/web/tests/**` (UI-спеки) | `src/tests/e2e/**`; API-спеки в `src/tests/api/**`; `global-setup.ts` в `src/tests/` |
+| `src/ui/web/tests/shared_helpers` | `src/tests/e2e/_shared` |
+| `src/ui/web/tests/fixtures` | `src/handlers/fixtures`; `auth-dir`, `auth-helpers`, `user_session_helpers` в `src/handlers/auth/` |
+| `src/ui/web/tests/reporters`, `src/findings`, `logger.ts`, `api_log.ts` | `src/reporters`, `src/reporters/findings` |
+| `src/ui/web/pages`, `src/ui/base_*.ts` | `src/pages` |
+| `src/ui/web/document_components`, `src/ui/web/components` | `src/pages/_shared/document_components`, `src/pages/_shared/front_end` |
+| `src/ui/web/utilities/{builders,managers,strategies}` | `src/handlers/{builders,managers,strategies}` |
+| `src/ui/web/utilities/companies_data` | `src/data/companies_profile` |
+| `src/ui/web/utilities/test_helpers`, `step.ts`, `read_table.ts` | `src/utilities/helpers`, `src/utilities/` |
+| `src/config/test_data/*`, `test_files`, скриншоти | `src/data/` (`attachments`, `request_body_data`, `response_schemas`, `test_files`, `*-snapshots`) |
+| `src/api/` | `src/http/`: `clients/` (base, SMTP, NetSuite, MailPit), `services/` (`*service*`), `services/payments/` (`payments_*`), у корені `requests`, `spec_contract`, `all_json_data` |
+| `src/api/models`, `src/api/openapi`, `src/types` | `src/models`, `src/models/openapi`; `mixin.ts` в `src/utilities/` |
+
+Тільки в `src/data/` лежать файли, які читає тест (правило в `CLAUDE.md` репо, розділ «Adding a new test»). `src/tools/` не чіпали: його прибирають окремо.
+
 ## 1. RUN_ENV: куди йде прогін
 
 `playwright.config.ts:12` викликає `resolveRunEnv(process.env.RUN_ENV)`; `read_configs.ts:11` резолвить ту саму назву, тож конфіг і константи не можуть розійтися.
@@ -40,7 +61,7 @@ _width: wide
 | `isSharedEnv` | `RUN_ENV === 'dev'`; гейт для тестів, яким потрібні дані лише спільного середовища (100+ опцій, OCR, історія, білінг) | `read_configs.ts:13-20` |
 | Мова | `LANGUAGE` (дефолт `en`); `LANGUAGE=auto` дає ротацію: пн `de`, вт `es`, ср `fr`, решта днів `en`; від мови залежать шляхи xlsx-фікстур | `read_configs.ts:88-96`, `:173`, `:272-308` |
 
-**Гейти `isSharedEnv`** (grep по `src/`, без `read_configs.ts`): 24 виклики `test.skip(!isSharedEnv, ...)`, використання в 19 файлах. Крім skip, `isSharedEnv` міняє таймаути і очікувані дані: `SKELETON_TIMEOUT` (`src/ui/base_page.ts:22`), `SUCCESS_FLASH_TIMEOUT` (`src/ui/web/document_components/common_components.ts:15`), номери рядків в `test_inventory.spec.ts:453-454` тощо. Тобто на `docker`, `docker_host` і `branch` ці 24 тести пропускаються.
+**Гейти `isSharedEnv`** (grep по `src/`, без `read_configs.ts`): 24 виклики `test.skip(!isSharedEnv, ...)`, використання в 19 файлах. Крім skip, `isSharedEnv` міняє таймаути і очікувані дані: `SKELETON_TIMEOUT` (`src/pages/base_page.ts:22`), `SUCCESS_FLASH_TIMEOUT` (`src/pages/_shared/document_components/common_components.ts:15`), номери рядків в `test_inventory.spec.ts:453-454` тощо. Тобто на `docker`, `docker_host` і `branch` ці 24 тести пропускаються.
 
 ## 3. Проекти = компанії
 
@@ -89,7 +110,7 @@ Docker-контейнер підміняє репортери на `allure-playw
 
 ## 4. Qase
 
-- **QaseID обов'язковий.** ESLint-правило `local/require-qase-annotation` (рівень `error`) для `src/ui/web/tests/**/*.spec.ts` вимагає `annotation: { type: 'QaseID', ... }` на кожному `test()` / `.skip` / `.fixme` / `.only` / `.fail`, включно з об'єктами з `mergeTests()` / `.extend()`; на `test.describe` анотацію заборонено (`eslint-rules/require-qase-annotation.js:3-7`, `:137-145`; `eslint.config.js:71-85`).
+- **QaseID обов'язковий.** ESLint-правило `local/require-qase-annotation` (рівень `error`) для `src/tests/e2e/**/*.spec.ts` вимагає `annotation: { type: 'QaseID', ... }` на кожному `test()` / `.skip` / `.fixme` / `.only` / `.fail`, включно з об'єктами з `mergeTests()` / `.extend()`; на `test.describe` анотацію заборонено (`eslint-rules/require-qase-annotation.js:3-7`, `:137-145`; `eslint.config.js:71-85`).
 - **Qase scope** (`src/config/qase_scope.ts`):
   - `globalSetup` першим кроком викликає `refreshQaseScope()` (`global-setup.ts:24`): якщо задано `QASE_SCOPE_URL`, тягне JSON `{ "<qaseId>": ["@tag"] }` і пише його в `qase-scope.json` у корені, бо воркери перезавантажують модуль (`qase_scope.ts:5`, `:31-43`).
   - `installQaseScopeTags()` патчить `TestTypeImpl._createTest` / `_describe` і перед збором тестів переписує теги (`qase_scope.ts:65-99`, викликається в `playwright.config.ts:52`).
@@ -103,7 +124,7 @@ Docker-контейнер підміняє репортери на `allure-playw
 | Канал | Механізм | Де |
 | --- | --- | --- |
 | UI | Chromium із `storageState` проекту (сесія з globalSetup), `ignoreHTTPSErrors` | `playwright.config.ts:130-145`, `global-setup.ts:83` |
-| API | `BaseClient`: заголовки `X-AUTH-TOKEN`, `email`, `X-AUTO-TESTS`; базовий хост `apiBaseUrl` | `src/api/base_service.ts:17-23` |
+| API | `BaseClient`: заголовки `X-AUTH-TOKEN`, `email`, `X-AUTO-TESTS`; базовий хост `apiBaseUrl` | `src/http/clients/base_service.ts:17-23` |
 | API-токен | `BaseClient.create()` бере токен із БД за email: `fos_user_user` → `api_token` (`enable=1`), з очікуванням до 10 с; кеш промісів на email, невдалий запит викидається з кешу. Кеш працює лише без явного токена: `apiClient` і 30 фікстур передають токен явно і його обминають (2026-11-03, `taf-levels-map.md`) | `base_service.ts:42-45`, `:52-65`; `src/data_base/dev_precoro_db.ts:40-49` |
 | MySQL напряму | `DataBase` будує пул із `DATABASE_URL` (через `Constants.connection_string`), один пул на рядок підключення на воркер, `connectionLimit: 3` | `src/data_base/db_connection.ts:20-41` |
 | Пошта | Mailpit за `MAILPIT_URL` (`requireMailPitUrl`), швидкий список листів `MAILPIT_QUICK_EMAILS_URL` | `read_configs.ts:55-63`, `:421` |
@@ -122,8 +143,8 @@ CLI `--grep` не замінює `grep` проекту, а накладаєть�
 | `npm run test:local-full` | `scripts/run-local.sh full`: `CI=1`, `RUN_ENV=docker_host`, `QASE_SCOPE_URL` (якщо не задано), `--grep-invert` списку full run | `package.json:10`, `scripts/run-local.sh:25-32` |
 | `npm run test:local-smoke` | те саме, але `--grep '@smoke'` без invert | `package.json:11`, `scripts/run-local.sh:33` |
 | `docker compose run --rm e2e-smoke` | `RUN_ENV=docker`, `IS_DOCKER=true`, grep за замовчуванням `@smoke` | `docker-compose.yml:7-20`, `docker-entrypoint.sh:38` |
-| `docker compose run --rm e2e-full` | `PW_GREP=".*"`, `PW_GREP_INVERT=<список>`, `PW_PATHS=src/ui/web/tests`, `PW_WORKERS` (дефолт 4) | `docker-compose.yml:99-114` |
-| `docker compose run --rm e2e-documents` | `PW_GREP=".*"`, `PW_PATHS=src/ui/web/tests/documents` (7 компаній документів) | `docker-compose.yml:49-62` |
+| `docker compose run --rm e2e-full` | `PW_GREP=".*"`, `PW_PATHS=src/tests` (e2e і api), `PW_EXCLUDE` (необов'язковий), `PW_WORKERS` (дефолт 6) | `docker-compose.yml:128-150` |
+| `docker compose run --rm e2e-documents` | `PW_GREP=".*"`, `PW_PATHS=src/tests/e2e/documents` (7 компаній документів), `PW_EXCLUDE` | `docker-compose.yml:72-93` |
 
 Список `--grep-invert` full run (дослівно, `docker-compose.yml:109`, той самий у `scripts/run-local.sh:25`):
 
